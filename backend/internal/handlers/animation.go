@@ -58,9 +58,9 @@ var (
 		"doubao-seedance-2-5-flash-261115": {},
 		"wan3.0-video":                     {},
 		"wan3.0-video-prime":               {},
-		// HappyWan（百炼全能参考视频模型）：与万相 3.0 同平台、同 API Key、同业务空间域名，最长 45s
-		"happywan":       {},
-		"happywan-prime": {},
+		// HappyWan（百炼全能参考视频模型）：与万相 3.0 同平台、同 API Key、同业务空间域名，最长 45s。
+		// 优速版 happywan-prime 输出单价为标准版 1.5 倍（720P 0.9 vs 0.6 元/秒），暂不接入
+		"happywan": {},
 	}
 	animationTaskPollerRunning atomic.Bool
 )
@@ -169,22 +169,17 @@ type arkHTTPError struct {
 // 同一 API Key、同一业务空间专属域名 {WorkspaceId}.{region}.maas.aliyuncs.com）
 func isWanAnimationModel(model string) bool {
 	switch strings.TrimSpace(model) {
-	case "wan3.0-video", "wan3.0-video-prime", "happywan", "happywan-prime":
+	case "wan3.0-video", "wan3.0-video-prime", "happywan":
 		return true
 	default:
 		return false
 	}
 }
 
-// isHappyWanAnimationModel 判断是否为 HappyWan 系列（happywan 标准版 / happywan-prime 优速版）。
+// isHappyWanAnimationModel 判断是否为 HappyWan 系列（happywan 标准版）。
 // 与万相 3.0 同属百炼 Wan provider，但：最长 45s、不支持 prompt_extend、需显式 reference_task_type。
 func isHappyWanAnimationModel(model string) bool {
-	switch strings.TrimSpace(model) {
-	case "happywan", "happywan-prime":
-		return true
-	default:
-		return false
-	}
+	return strings.TrimSpace(model) == "happywan"
 }
 
 // usesWan3PromptGuide 判断目标视频模型是否按万相 3.0 官方提示词指南整理提示词

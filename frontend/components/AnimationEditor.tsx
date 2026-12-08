@@ -58,7 +58,7 @@ interface ResolvedSceneFrameSet extends SceneFrameSet {
 }
 
 type ReferenceMediaType = 'image' | 'audio' | 'video';
-type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan' | 'happywan-prime';
+type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
 type VideoGenerationRatio = '16:9' | '9:16';
 
 interface UploadedReferenceMedia {
@@ -1591,7 +1591,6 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
       const reusedModel =
         task.model === 'wan3.0-video' ||
         task.model === 'happywan' ||
-        task.model === 'happywan-prime' ||
         task.model === 'doubao-seedance-2-5-flash-261115'
           ? task.model
           : DEFAULT_VIDEO_MODEL;
@@ -3055,7 +3054,6 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                                   { value: 'doubao-seedance-2-5-flash-261115' as VideoGenerationModel, label: 'Seedance 2.5 Flash', desc: '新一代模型，同价更优，支持最长 30s' },
                                   { value: 'wan3.0-video' as VideoGenerationModel, label: '万相 3.0', desc: '标准版全能参考视频生成，最长 30s' },
                                   { value: 'happywan' as VideoGenerationModel, label: 'HappyWan', desc: '百炼全新全能参考模型，最长 45s' },
-                                  { value: 'happywan-prime' as VideoGenerationModel, label: 'HappyWan 优速版', desc: '能力对齐标准版，出片更快，最长 45s' },
                                 ].map(option => {
                                   const active = generationModel === option.value;
                                   return (

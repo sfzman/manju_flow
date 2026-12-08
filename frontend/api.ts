@@ -758,7 +758,7 @@ export interface GenerateAnimationPayload {
   text: string;
   ratio: '16:9' | '9:16';
   duration: number;
-  model: 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan' | 'happywan-prime';
+  model: 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
   referenceImageKeys?: string[];
   referenceAudioKeys?: string[];
   referenceVideoKeys?: string[];
