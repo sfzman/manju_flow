@@ -758,7 +758,7 @@ export interface GenerateAnimationPayload {
   text: string;
   ratio: '16:9' | '9:16';
   duration: number;
-  model: 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime';
+  model: 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan' | 'happywan-prime';
   referenceImageKeys?: string[];
   referenceAudioKeys?: string[];
   referenceVideoKeys?: string[];
@@ -768,7 +768,7 @@ export interface GenerateAnimationPayload {
 export interface OptimizeAnimationPromptPayload {
   text: string;
   model?: string;
-  /** 目标视频生成模型：wan3.0-* 万相系列按万相 3.0 官方提示词指南整理为五段结构化请求，其余按电影分镜范式优化 */
+  /** 目标视频生成模型：wan3.0-* 万相系列按万相 3.0 官方提示词指南整理为五段结构化请求，其余（含 HappyWan）按电影分镜范式优化 */
   videoModel?: string;
   referenceImageKeys?: string[];
   referenceAudioKeys?: string[];

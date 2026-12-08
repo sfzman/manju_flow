@@ -58,7 +58,7 @@ interface ResolvedSceneFrameSet extends SceneFrameSet {
 }
 
 type ReferenceMediaType = 'image' | 'audio' | 'video';
-type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime';
+type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan' | 'happywan-prime';
 type VideoGenerationRatio = '16:9' | '9:16';
 
 interface UploadedReferenceMedia {
@@ -135,6 +135,13 @@ const DEFAULT_VIDEO_DURATION = 8;
 const SMART_VIDEO_DURATION = -1;
 const formatVideoDurationLabel = (duration: number) =>
   duration === SMART_VIDEO_DURATION ? '智能' : `${duration}s`;
+
+// 百炼 Wan 系列（万相 3.0 / HappyWan）：同一平台与 API Key，均支持智能时长（-1）与 2s 起步
+const isBailianWanVideoModel = (model: VideoGenerationModel) =>
+  model.startsWith('wan3.0-video') || model.startsWith('happywan');
+// HappyWan 单次最长 45s；万相 3.0 与 Seedance 2.5 Flash 为 30s
+const getVideoDurationRange = (model: VideoGenerationModel) =>
+  isBailianWanVideoModel(model) ? { min: 2, max: model.startsWith('happywan') ? 45 : 30 } : { min: 4, max: 30 };
 
 // 提示词草稿合并分镜数（含当前分镜）：视频模型单次可生成约 30s，可将多段分镜合并为一条提示词
 const PROMPT_DRAFT_SCENE_COUNT_MIN = 1;
@@ -398,20 +405,21 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
   const [promptCountPanelOpen, setPromptCountPanelOpen] = useState(false);
   const promptCountPanelHideTimerRef = useRef<number | null>(null);
 
-  const isWanVideoModel = generationModel.startsWith('wan3.0-video');
+  // 万相 3.0 系列按万相 3.0 官方提示词指南整理提示词；HappyWan 与 Seedance 按电影分镜范式
+  const isWan3VideoModel = generationModel.startsWith('wan3.0-video');
+  const isBailianWanModel = isBailianWanVideoModel(generationModel);
+  const durationRange = getVideoDurationRange(generationModel);
 
   useEffect(() => {
     setGenerationDuration(current => {
-      // 智能时长（-1）仅万相模型支持，切回其他模型时恢复默认时长
+      // 智能时长（-1）仅百炼 Wan 系列模型支持，切回其他模型时恢复默认时长
       if (current === SMART_VIDEO_DURATION) {
-        return isWanVideoModel ? SMART_VIDEO_DURATION : DEFAULT_VIDEO_DURATION;
+        return isBailianWanModel ? SMART_VIDEO_DURATION : DEFAULT_VIDEO_DURATION;
       }
-      // 万相与 Seedance 2.5 Flash 均支持 2/4-30s，此处统一收敛到 [4, 30]
-      const min = isWanVideoModel ? 2 : 4;
-      const max = 30;
+      const { min, max } = getVideoDurationRange(generationModel);
       return Math.min(Math.max(current, min), max);
     });
-  }, [isWanVideoModel]);
+  }, [isBailianWanModel, generationModel]);
   const [generationTaskMap, setGenerationTaskMap] = useState<Record<number, SceneAnimationGenerationTask[]>>({});
   const [pollingTaskId, setPollingTaskId] = useState<number | null>(null);
   const { toast, showToast, hideToast } = useToast();
@@ -1344,7 +1352,7 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
       setGenerationPrompt(restoreMentionTokensFromText(nextPrompt, currentPrompt));
       setPromptPicker(prev => ({ ...prev, open: false, category: undefined, parentId: undefined, childId: undefined, activeIndex: 0 }));
       showToast(
-        isWanVideoModel ? '提示词已按万相官方指南整理为五段结构化请求' : '提示词已按电影分镜范式优化',
+        isWan3VideoModel ? '提示词已按万相官方指南整理为五段结构化请求' : '提示词已按电影分镜范式优化',
         'success'
       );
     } catch (err) {
@@ -1581,7 +1589,10 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
       setGenerationDuration(task.duration || DEFAULT_VIDEO_DURATION);
       // 历史任务可能存有已下线的模型（Seedance 2.0 系列、wan prime）：一律回退到当前默认模型
       const reusedModel =
-        task.model === 'wan3.0-video' || task.model === 'doubao-seedance-2-5-flash-261115'
+        task.model === 'wan3.0-video' ||
+        task.model === 'happywan' ||
+        task.model === 'happywan-prime' ||
+        task.model === 'doubao-seedance-2-5-flash-261115'
           ? task.model
           : DEFAULT_VIDEO_MODEL;
       setGenerationModel(reusedModel);
@@ -2907,7 +2918,7 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               type="button"
                               onClick={handleOptimizePrompt}
                               disabled={optimizingPrompt}
-                              title={isWanVideoModel
+                              title={isWan3VideoModel
                                 ? '按万相 3.0 官方提示词指南，把提示词忠实整理为【核心任务】【情节概要】【音频风格】【运镜与核心约束】【负面提示词】五段结构化请求'
                                 : '按电影分镜范式优化提示词：补强镜头语言、动作细节、声音设计与连续性'}
                               className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/20 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-100/90 transition-colors hover:border-amber-200/40 hover:bg-amber-300/15 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-white/25"
@@ -3042,7 +3053,9 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               <div className="grid gap-2 sm:grid-cols-2">
                                 {[
                                   { value: 'doubao-seedance-2-5-flash-261115' as VideoGenerationModel, label: 'Seedance 2.5 Flash', desc: '新一代模型，同价更优，支持最长 30s' },
-                                  { value: 'wan3.0-video' as VideoGenerationModel, label: '万相 3.0', desc: '标准版全能参考视频生成' },
+                                  { value: 'wan3.0-video' as VideoGenerationModel, label: '万相 3.0', desc: '标准版全能参考视频生成，最长 30s' },
+                                  { value: 'happywan' as VideoGenerationModel, label: 'HappyWan', desc: '百炼全新全能参考模型，最长 45s' },
+                                  { value: 'happywan-prime' as VideoGenerationModel, label: 'HappyWan 优速版', desc: '能力对齐标准版，出片更快，最长 45s' },
                                 ].map(option => {
                                   const active = generationModel === option.value;
                                   return (
@@ -3051,8 +3064,8 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                                       type="button"
                                       onClick={() => {
                                         setGenerationModel(option.value);
-                                        // 切换到万相模型时，时长默认切换为智能时长
-                                        if (!active && option.value.startsWith('wan3.0-video')) {
+                                        // 切换到百炼 Wan 系列模型时，时长默认切换为智能时长
+                                        if (!active && isBailianWanVideoModel(option.value)) {
                                           setGenerationDuration(SMART_VIDEO_DURATION);
                                         }
                                       }}
@@ -3097,7 +3110,7 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               <div className="flex items-center justify-between gap-2">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/30">视频时长</div>
                                 <div className="flex items-center gap-2">
-                                  {isWanVideoModel && (
+                                  {isBailianWanModel && (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -3118,21 +3131,21 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                                 </div>
                               </div>
                               {generationDuration === SMART_VIDEO_DURATION ? (
-                                <p className="text-[11px] text-white/40">已开启智能时长，万相 3.0 将根据提示词自动决定视频时长。</p>
+                                <p className="text-[11px] text-white/40">已开启智能时长，模型将根据提示词自动决定视频时长。</p>
                               ) : (
                                 <>
                                   <input
                                     type="range"
-                                    min={isWanVideoModel ? 2 : 4}
-                                    max={30}
+                                    min={durationRange.min}
+                                    max={durationRange.max}
                                     step={1}
                                     value={generationDuration}
                                     onChange={e => setGenerationDuration(Number(e.target.value))}
                                     className="w-full accent-blue-500"
                                   />
                                   <div className="flex items-center justify-between text-[11px] text-white/30">
-                                    <span>{isWanVideoModel ? '2s' : '4s'}</span>
-                                    <span>30s</span>
+                                    <span>{durationRange.min}s</span>
+                                    <span>{durationRange.max}s</span>
                                   </div>
                                 </>
                               )}

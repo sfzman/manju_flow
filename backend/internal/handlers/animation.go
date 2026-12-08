@@ -58,6 +58,9 @@ var (
 		"doubao-seedance-2-5-flash-261115": {},
 		"wan3.0-video":                     {},
 		"wan3.0-video-prime":               {},
+		// HappyWan（百炼全能参考视频模型）：与万相 3.0 同平台、同 API Key、同业务空间域名，最长 45s
+		"happywan":       {},
+		"happywan-prime": {},
 	}
 	animationTaskPollerRunning atomic.Bool
 )
@@ -122,12 +125,15 @@ type wanGenerationRequest struct {
 		Media  []wanMediaItem `json:"media,omitempty"`
 	} `json:"input"`
 	Parameters struct {
-		Resolution   string `json:"resolution"`
-		Ratio        string `json:"ratio"`
-		Duration     int    `json:"duration"`
-		Audio        bool   `json:"audio"`
-		PromptExtend bool   `json:"prompt_extend"`
-		Watermark    bool   `json:"watermark"`
+		Resolution string `json:"resolution"`
+		Ratio      string `json:"ratio"`
+		Duration   int    `json:"duration"`
+		Audio      bool   `json:"audio"`
+		// PromptExtend 万相 3.0 支持提示词增强；HappyWan 不支持该参数（传了会被校验拦截），为 false 时不序列化
+		PromptExtend bool `json:"prompt_extend,omitempty"`
+		// ReferenceTaskType HappyWan 任务类型：auto / reference / edit / extend；万相 3.0 不传
+		ReferenceTaskType string `json:"reference_task_type,omitempty"`
+		Watermark         bool   `json:"watermark"`
 	} `json:"parameters"`
 }
 
@@ -159,22 +165,43 @@ type arkHTTPError struct {
 	Message    string
 }
 
+// isWanAnimationModel 判断是否走阿里云百炼 Wan provider（万相 3.0 与 HappyWan 共用同一平台、
+// 同一 API Key、同一业务空间专属域名 {WorkspaceId}.{region}.maas.aliyuncs.com）
 func isWanAnimationModel(model string) bool {
 	switch strings.TrimSpace(model) {
-	case "wan3.0-video", "wan3.0-video-prime":
+	case "wan3.0-video", "wan3.0-video-prime", "happywan", "happywan-prime":
 		return true
 	default:
 		return false
 	}
 }
 
-// validateAnimationDuration 校验视频生成时长：万相模型额外支持 duration=-1 表示智能时长
+// isHappyWanAnimationModel 判断是否为 HappyWan 系列（happywan 标准版 / happywan-prime 优速版）。
+// 与万相 3.0 同属百炼 Wan provider，但：最长 45s、不支持 prompt_extend、需显式 reference_task_type。
+func isHappyWanAnimationModel(model string) bool {
+	switch strings.TrimSpace(model) {
+	case "happywan", "happywan-prime":
+		return true
+	default:
+		return false
+	}
+}
+
+// usesWan3PromptGuide 判断目标视频模型是否按万相 3.0 官方提示词指南整理提示词
+// （该指南依赖生成阶段自带的提示词增强 PE，HappyWan 不支持 PE，沿用电影分镜范式）
+func usesWan3PromptGuide(model string) bool {
+	return isWanAnimationModel(model) && !isHappyWanAnimationModel(model)
+}
+
+// validateAnimationDuration 校验视频生成时长：百炼 Wan 系列模型额外支持 duration=-1 表示智能时长
 func validateAnimationDuration(model string, duration int) error {
 	if isWanAnimationModel(model) && duration == -1 {
 		return nil
 	}
 	minDuration, maxDuration := 5, 15
-	if isWanAnimationModel(model) {
+	if isHappyWanAnimationModel(model) {
+		minDuration, maxDuration = 2, 45
+	} else if isWanAnimationModel(model) {
 		minDuration, maxDuration = 2, 30
 	} else {
 		// Seedance 2.5 Flash 支持 [4, 30] 秒
@@ -517,8 +544,18 @@ func (h *AnimationHandler) createWanGenerationTask(
 	requestBody.Parameters.Ratio = task.Ratio
 	requestBody.Parameters.Duration = task.Duration
 	requestBody.Parameters.Audio = true
-	requestBody.Parameters.PromptExtend = true
 	requestBody.Parameters.Watermark = false
+	if isHappyWanAnimationModel(task.Model) {
+		// HappyWan：不支持 prompt_extend；参考素材均为 reference_* 类型时显式声明 reference 任务
+		// （ratio/duration 无特殊限制），纯文生视频时为 auto
+		if len(requestBody.Input.Media) > 0 {
+			requestBody.Parameters.ReferenceTaskType = "reference"
+		} else {
+			requestBody.Parameters.ReferenceTaskType = "auto"
+		}
+	} else {
+		requestBody.Parameters.PromptExtend = true
+	}
 
 	encodedBody, err := json.Marshal(requestBody)
 	if err != nil {
@@ -2666,7 +2703,7 @@ func buildAnimationPromptDraftUserPrompt(
 
 // OptimizePrompt 使用 LLM 优化动画提示词，并引入前后章节/场景与参考图片上下文。
 // 目标视频模型为万相（wan3.0-*）系列时，按万相 3.0 官方提示词指南整理为五段结构化请求；
-// 其余模型沿用电影分镜范式优化。
+// 其余模型（含 HappyWan）沿用电影分镜范式优化。
 func (h *AnimationHandler) OptimizePrompt(c *gin.Context) {
 	sceneId := c.Param("sceneId")
 
@@ -2733,8 +2770,8 @@ func (h *AnimationHandler) OptimizePrompt(c *gin.Context) {
 		}
 	}
 
-	// 视频生成模型决定优化方案：万相系列按万相 3.0 官方提示词指南整理为五段结构化请求，其余按电影分镜范式优化
-	wanVideoModel := isWanAnimationModel(strings.TrimSpace(req.VideoModel))
+	// 视频生成模型决定优化方案：万相 3.0 系列按万相 3.0 官方提示词指南整理为五段结构化请求，其余（含 HappyWan）按电影分镜范式优化
+	wanVideoModel := usesWan3PromptGuide(strings.TrimSpace(req.VideoModel))
 	systemPrompt := buildSeedanceAnimationPromptOptimizeSystemPrompt()
 	if wanVideoModel {
 		systemPrompt = buildWanAnimationPromptOptimizeSystemPrompt()
