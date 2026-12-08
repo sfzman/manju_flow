@@ -125,6 +125,12 @@ func TestValidateAnimationDuration(t *testing.T) {
 		{name: "ark below lower bound", model: "doubao-seedance-2-5-flash-261115", duration: 3, expectedError: true},
 		{name: "ark above upper bound", model: "doubao-seedance-2-5-flash-261115", duration: 31, expectedError: true},
 		{name: "legacy ark model rejected", model: "doubao-seedance-2-0-260128", duration: 8, expectedError: false},
+		{name: "seedance 2.0 lower bound", model: "doubao-seedance-2-0-260128", duration: 5, expectedError: false},
+		{name: "seedance 2.0 upper bound", model: "doubao-seedance-2-0-260128", duration: 15, expectedError: false},
+		{name: "seedance 2.0 below lower bound", model: "doubao-seedance-2-0-260128", duration: 4, expectedError: true},
+		{name: "seedance 2.0 above upper bound", model: "doubao-seedance-2-0-260128", duration: 16, expectedError: true},
+		{name: "seedance 2.0 fast 12s ok", model: "doubao-seedance-2-0-fast-260128", duration: 12, expectedError: false},
+		{name: "seedance 2.0 fast rejects smart duration", model: "doubao-seedance-2-0-fast-260128", duration: -1, expectedError: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

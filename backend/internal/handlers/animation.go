@@ -54,8 +54,11 @@ var (
 		// 下面是agent plan 的model id
 		// "doubao-seedance-2.0":      {},
 		// "doubao-seedance-2.0-fast": {},
-		// Seedance 2.5 Flash：与 Seedance 2.0 同价但质量更好，替换原 2.0 系列
+		// Seedance 2.5 Flash：与 Seedance 2.0 同价但质量更好，作为默认模型
 		"doubao-seedance-2-5-flash-261115": {},
+		// Seedance 2.0 系列（2026-12-08 恢复可选）：短时长试稿与老任务复用仍需要
+		"doubao-seedance-2-0-260128":      {},
+		"doubao-seedance-2-0-fast-260128": {},
 		"wan3.0-video":                     {},
 		"wan3.0-video-prime":               {},
 		// HappyWan（百炼全能参考视频模型）：与万相 3.0 同平台、同 API Key、同业务空间域名，最长 45s。
@@ -182,6 +185,12 @@ func isHappyWanAnimationModel(model string) bool {
 	return strings.TrimSpace(model) == "happywan"
 }
 
+// isSeedance25FlashModel 判断是否为 Seedance 2.5 Flash：时长区间 [4, 30] 秒；
+// Seedance 2.0 / 2.0 Fast 仍是 [5, 15] 秒。
+func isSeedance25FlashModel(model string) bool {
+	return strings.TrimSpace(model) == "doubao-seedance-2-5-flash-261115"
+}
+
 // usesWan3PromptGuide 判断目标视频模型是否按万相 3.0 官方提示词指南整理提示词
 // （该指南依赖生成阶段自带的提示词增强 PE，HappyWan 不支持 PE，沿用电影分镜范式）
 func usesWan3PromptGuide(model string) bool {
@@ -193,12 +202,13 @@ func validateAnimationDuration(model string, duration int) error {
 	if isWanAnimationModel(model) && duration == -1 {
 		return nil
 	}
+	// 默认区间给 Seedance 2.0 / 2.0 Fast（[5, 15] 秒）
 	minDuration, maxDuration := 5, 15
 	if isHappyWanAnimationModel(model) {
 		minDuration, maxDuration = 2, 45
 	} else if isWanAnimationModel(model) {
 		minDuration, maxDuration = 2, 30
-	} else {
+	} else if isSeedance25FlashModel(model) {
 		// Seedance 2.5 Flash 支持 [4, 30] 秒
 		minDuration, maxDuration = 4, 30
 	}

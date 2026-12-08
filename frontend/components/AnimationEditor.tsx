@@ -58,7 +58,7 @@ interface ResolvedSceneFrameSet extends SceneFrameSet {
 }
 
 type ReferenceMediaType = 'image' | 'audio' | 'video';
-type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
+type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'doubao-seedance-2-0-260128' | 'doubao-seedance-2-0-fast-260128' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
 type VideoGenerationRatio = '16:9' | '9:16';
 
 interface UploadedReferenceMedia {
@@ -139,9 +139,19 @@ const formatVideoDurationLabel = (duration: number) =>
 // 百炼 Wan 系列（万相 3.0 / HappyWan）：同一平台与 API Key，均支持智能时长（-1）与 2s 起步
 const isBailianWanVideoModel = (model: VideoGenerationModel) =>
   model.startsWith('wan3.0-video') || model.startsWith('happywan');
+// Seedance 2.0 / 2.0 Fast：老模型，时长区间仍是 [5, 15]
+const isSeedance20VideoModel = (model: VideoGenerationModel) =>
+  model === 'doubao-seedance-2-0-260128' || model === 'doubao-seedance-2-0-fast-260128';
 // HappyWan 单次最长 45s；万相 3.0 与 Seedance 2.5 Flash 为 30s
-const getVideoDurationRange = (model: VideoGenerationModel) =>
-  isBailianWanVideoModel(model) ? { min: 2, max: model.startsWith('happywan') ? 45 : 30 } : { min: 4, max: 30 };
+const getVideoDurationRange = (model: VideoGenerationModel): { min: number; max: number } => {
+  if (isBailianWanVideoModel(model)) {
+    return { min: 2, max: model.startsWith('happywan') ? 45 : 30 };
+  }
+  if (isSeedance20VideoModel(model)) {
+    return { min: 5, max: 15 };
+  }
+  return { min: 4, max: 30 };
+};
 
 // 提示词草稿合并分镜数（含当前分镜）：视频模型单次可生成约 30s，可将多段分镜合并为一条提示词
 const PROMPT_DRAFT_SCENE_COUNT_MIN = 1;
@@ -1587,13 +1597,17 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
       setGenerationPrompt(task.text || '');
       setGenerationRatio(task.ratio || DEFAULT_VIDEO_RATIO);
       setGenerationDuration(task.duration || DEFAULT_VIDEO_DURATION);
-      // 历史任务可能存有已下线的模型（Seedance 2.0 系列、wan prime）：一律回退到当前默认模型
-      const reusedModel =
-        task.model === 'wan3.0-video' ||
-        task.model === 'happywan' ||
-        task.model === 'doubao-seedance-2-5-flash-261115'
-          ? task.model
-          : DEFAULT_VIDEO_MODEL;
+      // 历史任务模型仍在可选列表里就原样复用（含恢复的 Seedance 2.0 系列），否则回退默认模型
+      const reusableModels: VideoGenerationModel[] = [
+        'doubao-seedance-2-5-flash-261115',
+        'doubao-seedance-2-0-260128',
+        'doubao-seedance-2-0-fast-260128',
+        'wan3.0-video',
+        'happywan',
+      ];
+      const reusedModel = reusableModels.includes(task.model as VideoGenerationModel)
+        ? (task.model as VideoGenerationModel)
+        : DEFAULT_VIDEO_MODEL;
       setGenerationModel(reusedModel);
       setReferenceMedia({
         image: buildReferenceMediaFromKeys('image', task.referenceImageKeys, task.referenceImageAssets),
@@ -3052,6 +3066,8 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               <div className="grid gap-2 sm:grid-cols-2">
                                 {[
                                   { value: 'doubao-seedance-2-5-flash-261115' as VideoGenerationModel, label: 'Seedance 2.5 Flash', desc: '新一代模型，同价更优，支持最长 30s' },
+                                  { value: 'doubao-seedance-2-0-260128' as VideoGenerationModel, label: 'Seedance 2.0', desc: '标准质量，5~15s，适合主版本制作' },
+                                  { value: 'doubao-seedance-2-0-fast-260128' as VideoGenerationModel, label: 'Seedance 2.0 Fast', desc: '更快出结果，5~15s，适合快速试稿' },
                                   { value: 'wan3.0-video' as VideoGenerationModel, label: '万相 3.0', desc: '标准版全能参考视频生成，最长 30s' },
                                   { value: 'happywan' as VideoGenerationModel, label: 'HappyWan', desc: '百炼全新全能参考模型，最长 45s' },
                                 ].map(option => {
