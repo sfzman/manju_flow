@@ -58,7 +58,7 @@ interface ResolvedSceneFrameSet extends SceneFrameSet {
 }
 
 type ReferenceMediaType = 'image' | 'audio' | 'video';
-type VideoGenerationModel = 'doubao-seedance-2-5-flash-261115' | 'doubao-seedance-2-0-260128' | 'doubao-seedance-2-0-fast-260128' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
+type VideoGenerationModel = 'doubao-seedance-2-6-flash-261215' | 'doubao-seedance-2-0-260128' | 'doubao-seedance-2-0-fast-260128' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
 type VideoGenerationRatio = '16:9' | '9:16';
 
 interface UploadedReferenceMedia {
@@ -128,7 +128,7 @@ const PROMPT_ASSET_CATEGORY_LABELS: Record<MentionCategory, string> = {
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const DEFAULT_VIDEO_MODEL: VideoGenerationModel = 'doubao-seedance-2-5-flash-261115';
+const DEFAULT_VIDEO_MODEL: VideoGenerationModel = 'doubao-seedance-2-6-flash-261215';
 const DEFAULT_VIDEO_RATIO: VideoGenerationRatio = '16:9';
 const DEFAULT_VIDEO_DURATION = 8;
 // 万相模型智能时长标记：duration 传 -1 时由模型根据提示词自动决定输出时长
@@ -142,7 +142,7 @@ const isBailianWanVideoModel = (model: VideoGenerationModel) =>
 // Seedance 2.0 / 2.0 Fast：老模型，时长区间仍是 [5, 15]
 const isSeedance20VideoModel = (model: VideoGenerationModel) =>
   model === 'doubao-seedance-2-0-260128' || model === 'doubao-seedance-2-0-fast-260128';
-// HappyWan 单次最长 45s；万相 3.0 与 Seedance 2.5 Flash 为 30s
+// HappyWan 单次最长 45s；万相 3.0 与 Seedance 2.6 Flash 为 30s
 const getVideoDurationRange = (model: VideoGenerationModel): { min: number; max: number } => {
   if (isBailianWanVideoModel(model)) {
     return { min: 2, max: model.startsWith('happywan') ? 45 : 30 };
@@ -1598,8 +1598,9 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
       setGenerationRatio(task.ratio || DEFAULT_VIDEO_RATIO);
       setGenerationDuration(task.duration || DEFAULT_VIDEO_DURATION);
       // 历史任务模型仍在可选列表里就原样复用（含恢复的 Seedance 2.0 系列），否则回退默认模型
+      // （已下线的 Seedance 2.5 Flash、wan prime 会回退到默认模型）
       const reusableModels: VideoGenerationModel[] = [
-        'doubao-seedance-2-5-flash-261115',
+        'doubao-seedance-2-6-flash-261215',
         'doubao-seedance-2-0-260128',
         'doubao-seedance-2-0-fast-260128',
         'wan3.0-video',
@@ -3065,7 +3066,7 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/30">视频模型</div>
                               <div className="grid gap-2 sm:grid-cols-2">
                                 {[
-                                  { value: 'doubao-seedance-2-5-flash-261115' as VideoGenerationModel, label: 'Seedance 2.5 Flash', desc: '新一代模型，同价更优，支持最长 30s' },
+                                  { value: 'doubao-seedance-2-6-flash-261215' as VideoGenerationModel, label: 'Seedance 2.6 Flash', desc: '新一代模型，更快更低价，支持 1080p，最长 30s' },
                                   { value: 'doubao-seedance-2-0-260128' as VideoGenerationModel, label: 'Seedance 2.0', desc: '标准质量，5~15s，适合主版本制作' },
                                   { value: 'doubao-seedance-2-0-fast-260128' as VideoGenerationModel, label: 'Seedance 2.0 Fast', desc: '更快出结果，5~15s，适合快速试稿' },
                                   { value: 'wan3.0-video' as VideoGenerationModel, label: '万相 3.0', desc: '标准版全能参考视频生成，最长 30s' },
