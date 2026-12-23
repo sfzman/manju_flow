@@ -163,7 +163,7 @@ export interface SceneAnimationGenerationTask {
   appendArtStyle?: boolean;
   ratio: '16:9' | '9:16';
   duration: number;
-  model: 'doubao-seedance-2-6-flash-261215' | 'doubao-seedance-2-0-260128' | 'doubao-seedance-2-0-fast-260128' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
+  model: 'doubao-seedance-2-6-flash-261215' | 'wan3.0-video' | 'wan3.0-video-prime' | 'happywan';
   referenceImageKeys?: string[];
   referenceAudioKeys?: string[];
   referenceVideoKeys?: string[];
