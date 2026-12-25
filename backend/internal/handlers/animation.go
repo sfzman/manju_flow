@@ -189,9 +189,10 @@ func usesWan3PromptGuide(model string) bool {
 	return isWanAnimationModel(model) && !isHappyWanAnimationModel(model)
 }
 
-// validateAnimationDuration 校验视频生成时长：百炼 Wan 系列模型额外支持 duration=-1 表示智能时长
+// validateAnimationDuration 校验视频生成时长：所有已接入模型均支持 duration=-1 表示智能时长
+// （Seedance 2.6 系列默认值即为 -1，由模型在 [4,30] 内自主选择；Wan 系列同理）
 func validateAnimationDuration(model string, duration int) error {
-	if isWanAnimationModel(model) && duration == -1 {
+	if duration == -1 {
 		return nil
 	}
 	// Seedance 2.6 Flash 支持 [4, 30] 秒
@@ -3470,7 +3471,7 @@ func (h *AnimationHandler) CreateGenerationTask(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ratio must be one of: 16:9, 9:16"})
 		return
 	}
-	// 万相模型 duration 支持传 -1，表示智能时长（由模型根据提示词自动决定输出时长）
+	// duration=-1 表示智能时长（由模型根据提示词自动决定输出时长），Seedance 与 Wan 均支持
 	if err := validateAnimationDuration(req.Model, req.Duration); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

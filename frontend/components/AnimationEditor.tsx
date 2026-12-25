@@ -131,7 +131,7 @@ const escapeHtml = (value: string) =>
 const DEFAULT_VIDEO_MODEL: VideoGenerationModel = 'doubao-seedance-2-6-flash-261215';
 const DEFAULT_VIDEO_RATIO: VideoGenerationRatio = '16:9';
 const DEFAULT_VIDEO_DURATION = 8;
-// 万相模型智能时长标记：duration 传 -1 时由模型根据提示词自动决定输出时长
+// 智能时长标记：duration 传 -1 时由模型根据提示词自动决定输出时长（Seedance 2.6 与 Wan 均支持）
 const SMART_VIDEO_DURATION = -1;
 const formatVideoDurationLabel = (duration: number) =>
   duration === SMART_VIDEO_DURATION ? '智能' : `${duration}s`;
@@ -407,19 +407,18 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
 
   // 万相 3.0 系列按万相 3.0 官方提示词指南整理提示词；HappyWan 与 Seedance 按电影分镜范式
   const isWan3VideoModel = generationModel.startsWith('wan3.0-video');
-  const isBailianWanModel = isBailianWanVideoModel(generationModel);
   const durationRange = getVideoDurationRange(generationModel);
 
   useEffect(() => {
     setGenerationDuration(current => {
-      // 智能时长（-1）仅百炼 Wan 系列模型支持，切回其他模型时恢复默认时长
+      // 智能时长（-1）所有模型均支持，切换模型时保留；具体秒数按新模型的区间收敛
       if (current === SMART_VIDEO_DURATION) {
-        return isBailianWanModel ? SMART_VIDEO_DURATION : DEFAULT_VIDEO_DURATION;
+        return SMART_VIDEO_DURATION;
       }
       const { min, max } = getVideoDurationRange(generationModel);
       return Math.min(Math.max(current, min), max);
     });
-  }, [isBailianWanModel, generationModel]);
+  }, [generationModel]);
   const [generationTaskMap, setGenerationTaskMap] = useState<Record<number, SceneAnimationGenerationTask[]>>({});
   const [pollingTaskId, setPollingTaskId] = useState<number | null>(null);
   const { toast, showToast, hideToast } = useToast();
@@ -3110,23 +3109,21 @@ export const AnimationEditor: React.FC<AnimationEditorProps> = ({
                               <div className="flex items-center justify-between gap-2">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/30">视频时长</div>
                                 <div className="flex items-center gap-2">
-                                  {isBailianWanModel && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setGenerationDuration(current =>
-                                          current === SMART_VIDEO_DURATION ? DEFAULT_VIDEO_DURATION : SMART_VIDEO_DURATION
-                                        )
-                                      }
-                                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-all ${
-                                        generationDuration === SMART_VIDEO_DURATION
-                                          ? 'border-blue-500/60 bg-blue-500/15 text-blue-200'
-                                          : 'border-white/10 bg-white/5 text-white/40 hover:border-white/25 hover:text-white/70'
-                                      }`}
-                                    >
-                                      智能时长
-                                    </button>
-                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setGenerationDuration(current =>
+                                        current === SMART_VIDEO_DURATION ? DEFAULT_VIDEO_DURATION : SMART_VIDEO_DURATION
+                                      )
+                                    }
+                                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-all ${
+                                      generationDuration === SMART_VIDEO_DURATION
+                                        ? 'border-blue-500/60 bg-blue-500/15 text-blue-200'
+                                        : 'border-white/10 bg-white/5 text-white/40 hover:border-white/25 hover:text-white/70'
+                                    }`}
+                                  >
+                                    智能时长
+                                  </button>
                                   <div className="text-sm font-semibold text-white">{formatVideoDurationLabel(generationDuration)}</div>
                                 </div>
                               </div>

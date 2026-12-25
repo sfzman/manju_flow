@@ -119,7 +119,7 @@ func TestValidateAnimationDuration(t *testing.T) {
 		{name: "happywan upper bound 45s", model: "happywan", duration: 45, expectedError: false},
 		{name: "happywan lower bound", model: "happywan", duration: 2, expectedError: false},
 		{name: "happywan above upper bound", model: "happywan", duration: 46, expectedError: true},
-		{name: "ark rejects smart duration", model: "doubao-seedance-2-6-flash-261215", duration: -1, expectedError: true},
+		{name: "ark smart duration", model: "doubao-seedance-2-6-flash-261215", duration: -1, expectedError: false},
 		{name: "ark lower bound", model: "doubao-seedance-2-6-flash-261215", duration: 4, expectedError: false},
 		{name: "ark upper bound", model: "doubao-seedance-2-6-flash-261215", duration: 30, expectedError: false},
 		{name: "ark below lower bound", model: "doubao-seedance-2-6-flash-261215", duration: 3, expectedError: true},
