@@ -7,7 +7,8 @@
 ```
 GitHub (代码) → GitHub Actions (构建) → ACR (镜像仓库) → SAE (运行)
                                                             ↓
-Vercel (前端) ←────────────── API ──────────────────── RDS MySQL
+ESA 函数和 Pages (前端, 主) ←─ API ─────────────────── RDS MySQL
+Vercel (前端, 过渡期保留)  ←─┘
 ```
 
 ## 一、阿里云资源准备
@@ -153,16 +154,29 @@ Vercel (前端) ←────────────── API ────�
 
 在 GitHub → Actions → Deploy Backend to Alibaba Cloud SAE → Run workflow
 
-## 四、前端配置
+## 四、前端配置（阿里云 ESA 函数和 Pages）
 
-在 Vercel 中设置环境变量：
+前端已从 Vercel 迁移到阿里云 Edge Security Acceleration (ESA) 的「函数和 Pages」。迁移采用**并行运行**方式：ESA 与 Vercel 同时构建同一仓库，绑定不同域名，稳定后再下线 Vercel。
 
-```
-NEXT_PUBLIC_API_URL=https://<SAE应用公网地址>
-```
+### 仓库内配置（已提交）
 
-SAE 公网地址获取：
-- SAE 控制台 → 应用详情 → 应用访问设置 → 添加公网 SLB 或启用公网访问
+- `esa.jsonc`（仓库根目录）：ESA Pages 构建配置
+  - `installCommand`: `npm --prefix frontend install`
+  - `buildCommand`: `npm --prefix frontend run build`
+  - `assets.directory`: `./frontend/dist`
+  - `assets.notFoundStrategy`: `singlePageApplication`（SPA 刷新回退 index.html）
+- `frontend/.env.production`：`VITE_API_URL=https://manju.hannantyq.cn`（Vite 构建时注入；ESA 与 Vercel 共用）
+
+### ESA 控制台步骤
+
+1. ESA 控制台 → 边缘计算和 AI → 函数和 Pages → 创建 → 导入 GitHub 仓库 → 选择 `sfzman/manju_flow` → 开始部署。
+   仓库根目录有 `esa.jsonc` 时，控制台里的安装/构建/输出目录配置不生效，以文件为准。
+2. 构建完成后先用测试域名（带 token，60 分钟有效）验证页面与接口调用。
+3. 域名绑定：ESA 控制台的「域名」页签 → 添加域名。绑定域名需归属于当前 ESA 站点；若站点为 CNAME 接入方式，需在 DNS 服务商处添加对应 CNAME 记录。
+4. 验证通过后，把生产域名（或新子域名）指向 ESA Pages，Vercel 保留到确认稳定再删除。
+
+> 后端无需改代码：当前生产后端 `CORS_ORIGINS` 为 `*`，任意新前端域名都可直接调用 `/api/*`。
+> 若收紧 CORS，记得把 Vercel 域名和 ESA 自定义域名都写进 `CORS_ORIGINS`（逗号分隔）。
 
 ## 五、费用估算（参考）
 
