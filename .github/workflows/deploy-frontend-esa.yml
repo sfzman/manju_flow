@@ -40,4 +40,4 @@ jobs:
           ESA_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
         run: |
           esa-cli deploy --name manju-flow --assets ./frontend/dist --no-bundle \
-            --description "GitHub Actions ${{ github.sha }}"
+            --description "GitHub Actions ${GITHUB_SHA:0:7}"
