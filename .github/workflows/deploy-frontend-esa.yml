@@ -1,0 +1,43 @@
+name: Deploy Frontend to Alibaba Cloud ESA Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - 'esa.jsonc'
+      - '.github/workflows/deploy-frontend-esa.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy-frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Build frontend
+        run: npm --prefix frontend run build
+
+      - name: Install ESA CLI
+        run: npm i -g esa-cli@latest
+
+      - name: Deploy to ESA Pages
+        env:
+          ESA_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ESA_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+        run: |
+          esa-cli deploy --name manju-flow --assets ./frontend/dist --no-bundle \
+            --description "GitHub Actions ${{ github.sha }}"
