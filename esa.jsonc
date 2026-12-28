@@ -1,0 +1,10 @@
+{
+  "name": "manju-flow",
+  "description": "Manju Flow 前端（Vite + React SPA）",
+  "installCommand": "npm --prefix frontend install",
+  "buildCommand": "npm --prefix frontend run build",
+  "assets": {
+    "directory": "./frontend/dist",
+    "notFoundStrategy": "singlePageApplication"
+  }
+}
